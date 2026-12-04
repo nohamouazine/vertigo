@@ -1,4 +1,3 @@
-// node --experimental-strip-types engine/ask.ts [--no-wiki] "question"
 import { answer, load } from './vertigo.ts'
 
 const args = process.argv.slice(2)

@@ -1,5 +1,3 @@
-// Byte-level BPE, same split and merge order as training. Checked by engine/test.ts.
-
 const SPLIT = / ?[\p{L}\p{Nl}\p{No}]+| ?\p{Nd}{1,3}| ?_+| ?[^\s\p{L}\p{N}_]+|\s+(?!\S)|\s+/gu
 
 export type TokenizerData = { merges: [number, number][]; specials: string[] }
@@ -32,7 +30,6 @@ export class Tokenizer {
     this.specialSplit = new RegExp(`(${data.specials.map(s => s.replace(/[|]/g, '\\|')).join('|')})`)
   }
 
-  // lowest-rank pair first, all occurrences left to right
   private piece(text: string): number[] {
     const cached = this.cache.get(text)
     if (cached) return cached

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// npx vertigo-fr "question"
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'

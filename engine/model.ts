@@ -1,5 +1,3 @@
-// Vertigo inference in plain TypeScript. int8 weights, one scale per row. KV cache per layer.
-
 export type Manifest = {
   name: string
   run: string
@@ -11,11 +9,11 @@ export type Manifest = {
   vocab: number
   ropeBase: number
   normEps: number
-  qkNorm?: boolean   // q et k normalisés par tête avant l'attention (essai du labo, Qwen3)
-  repeat?: number    // chaque couche passe `repeat` fois de suite avec les mêmes poids (la boucle)
-  ngram?: number     // mémoire de bigrammes hachée : une table de `ngram` lignes ajoutée à l'embedding (labo tour 7-8)
-  parallel?: boolean // attention et couche dense côte à côte, lues sur la même entrée
-  untied?: boolean   // sortie séparée de l'embedding (matrice `head`)
+  qkNorm?: boolean
+  repeat?: number
+  ngram?: number
+  parallel?: boolean
+  untied?: boolean
   tokens: Record<string, number>
   shards: string[]
   bytes: number
@@ -25,7 +23,6 @@ export type Manifest = {
 type Matrix = { q: Int8Array; s: Float32Array; rows: number; cols: number }
 type Layer = { norm1: Float32Array; qkv: Matrix; out: Matrix; norm2: Float32Array; gateUp: Matrix; down: Matrix; qn?: Float32Array; kn?: Float32Array }
 
-// out[r] = sum(q[r][c] * x[c]) * s[r]
 function matvec(m: Matrix, x: Float32Array, out: Float32Array) {
   const { q, s, rows, cols } = m
   for (let r = 0; r < rows; r++) {
@@ -52,7 +49,6 @@ function rmsNorm(x: Float32Array, w: Float32Array, eps: number, out: Float32Arra
   return out
 }
 
-// shards concatenated in order
 export function joinShards(manifest: Manifest, shards: Uint8Array[]): ArrayBuffer {
   const all = new Uint8Array(manifest.bytes)
   let at = 0
@@ -97,7 +93,6 @@ export class VertigoModel {
     }
     this.norm = vector('norm')
 
-    // rope: pos * base^(-2i/headSize)
     this.headDim = manifest.d / manifest.heads
     const half = this.headDim / 2
     this.cos = new Float32Array(manifest.context * half)
@@ -119,9 +114,7 @@ export class Session {
   private keys: Float32Array[]
   private values: Float32Array[]
   position = 0
-  // previous token (0 at start), bigram key
   private previous = 0
-  // scratch buffers
   private x: Float32Array
   private h: Float32Array
   private qkv: Float32Array
@@ -137,7 +130,6 @@ export class Session {
   constructor(model: VertigoModel) {
     this.m = model
     const { d, hidden, context, layers, vocab } = model.manifest
-    // one KV cache per layer pass
     const passes = layers * (model.manifest.repeat ?? 1)
     this.keys = Array.from({ length: passes }, () => new Float32Array(context * d))
     this.values = Array.from({ length: passes }, () => new Float32Array(context * d))
@@ -156,7 +148,6 @@ export class Session {
 
   get room() { return this.m.manifest.context - this.position }
 
-  // feed one token, get logits for the next
   step(token: number): Float32Array {
     const m = this.m
     const { d, heads, hidden, normEps } = m.manifest
@@ -167,7 +158,6 @@ export class Session {
     const row = token * d, scale = m.tok.s[token]
     for (let i = 0; i < d; i++) x[i] = m.tok.q[row + i] * scale
     if (m.ngram) {
-      // (prev * 1000003 + tok) % N, exact in doubles
       const slot = (this.previous * 1_000_003 + token) % m.ngram.rows
       const nrow = slot * d, nscale = m.ngram.s[slot]
       for (let i = 0; i < d; i++) x[i] += m.ngram.q[nrow + i] * nscale
@@ -179,9 +169,8 @@ export class Session {
     for (let pass = 0; pass < m.layers.length * repeat; pass++) {
       const layer = m.layers[Math.floor(pass / repeat)]
       matvec(layer.qkv, rmsNorm(x, layer.norm1, normEps, h), qkv)
-      if (parallel) this.hp.set(h)  // the parallel block feeds the dense layer with the same normalised input
+      if (parallel) this.hp.set(h)
       if (layer.qn && layer.kn) {
-        // qk-norm per head, before rope
         for (let head = 0; head < heads; head++) {
           for (const [base, w] of [[head * hd, layer.qn], [d + head * hd, layer.kn]] as const) {
             let ss = 0
@@ -191,7 +180,6 @@ export class Session {
           }
         }
       }
-      // rope on q and k, then cache k/v
       const keys = this.keys[pass], values = this.values[pass]
       for (let head = 0; head < heads; head++) {
         for (let i = 0; i < half; i++) {
@@ -244,7 +232,6 @@ export class Session {
     return matvec(m.head ?? m.tok, rmsNorm(x, m.norm, normEps, h), this.logits)
   }
 
-  // prefill, logits after the last token
   read(ids: number[]): Float32Array {
     let logits = this.logits
     for (const id of ids) logits = this.step(id)
@@ -252,7 +239,6 @@ export class Session {
   }
 }
 
-// mulberry32
 export function seeded(seed: number) {
   let a = seed >>> 0
   return () => {
@@ -264,7 +250,6 @@ export function seeded(seed: number) {
   }
 }
 
-// temperature + top-p; temperature 0 = argmax
 export function sample(logits: Float32Array, temperature: number, topP: number, random: () => number) {
   if (temperature <= 0) {
     let best = 0

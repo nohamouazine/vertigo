@@ -1,4 +1,3 @@
-// same tokens and logits (1e-3) as the training framework on model/vectors.json
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { load } from './vertigo.ts'

@@ -1,4 +1,3 @@
-// load / generate / answer. When the model writes [outil:cherche|q] we fetch the fr.wikipedia intro and ask again with it.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { joinShards, sample, seeded, VertigoModel, type Manifest } from './model.ts'
@@ -29,7 +28,6 @@ export function generate(engine: Engine, prompt: string, { temperature = 0.5, to
   for (const id of kept) logits = session.step(id)
   const out: number[] = []
   for (let i = 0; i < maxNew; i++) {
-    // repetition penalty 1.15, max 3 repeats in the last 24 tokens
     const recent = out.slice(-64)
     for (const t of new Set(recent)) logits[t] = logits[t] > 0 ? logits[t] / 1.15 : logits[t] * 1.15
     const last = out.slice(-24)
@@ -58,7 +56,6 @@ export async function wikipedia(query: string): Promise<Page | null> {
   return { title: page.title, extract: firstSentences(page.extract, 450), url: `https://fr.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, '_'))}` }
 }
 
-// cut at a sentence end, ~max chars
 export function firstSentences(text: string, max: number) {
   const clean = text.replace(/\s+/g, ' ').trim()
   if (clean.length <= max) return clean
@@ -79,7 +76,6 @@ export async function answer(engine: Engine, question: string, { wiki = true, se
     return { text: first.replace(TOOL, '').trim() || 'Je préfère ne pas répondre de tête à ça.', source: null, asked: call ? (call[2] ?? '').trim() : null }
   }
   const asked = (call[2] ?? '').trim()
-  // query must share a word with the question, else search the question
   const words = (x: string) => new Set(x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z0-9]{4,}/g) ?? [])
   const shared = [...words(asked)].some(w => words(q).has(w))
   const query = !asked || asked === '~' || !shared ? q : asked

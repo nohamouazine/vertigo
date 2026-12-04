@@ -1,5 +1,3 @@
-// French bench, 150 questions, scored by rules. Greedy decoding. Wikipedia lookups cached in bench/cache-wiki.json.
-//   node --experimental-strip-types bench/score.ts [--limit N]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { generate, load, TOOL, wikipedia, type Page } from '../engine/vertigo.ts'
@@ -16,7 +14,6 @@ const REFUS = /je ne (sais|peux)|pas encore appris|en tant qu'ia|je n'ai pas acc
 const plain = (t: string) => t.toLowerCase().replace(/’/g, "'").replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '')
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// short keywords whole-word, longer ones as prefix
 function contains(text: string, keywords: string[]) {
   const t = plain(text)
   return keywords.some(kw => {
@@ -25,7 +22,6 @@ function contains(text: string, keywords: string[]) {
   })
 }
 
-// tiny calculator parser, no eval
 function evaluate(input: string): number | null {
   let s = input.replace(/×/g, '*').replace(/x/g, '*').replace(/÷/g, '/').replace(/,/g, '.').replace(/\^/g, '**')
   s = s.replace(/(\d+(?:\.\d+)?)\s*%\s*(?:de|of)?\s*(\d+(?:\.\d+)?)/g, '($1*$2/100)')

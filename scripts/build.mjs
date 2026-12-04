@@ -1,4 +1,3 @@
-// Strips the types out of engine/*.ts into dist/*.js. npm refuses to run .ts files from node_modules.
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 
