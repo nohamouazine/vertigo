@@ -1,7 +1,7 @@
 {
   "name": "vertigo-fr",
-  "version": "3.0.3",
-  "description": "Vertigo 3, the French language model of ParadoxalAI, with its own TypeScript engine. No dependency, no GPU.",
+  "version": "4.0.0",
+  "description": "Vertigo 4, the French language model of ParadoxalAI, with its own TypeScript engine. No dependency, no GPU.",
   "type": "module",
   "license": "Apache-2.0",
   "repository": "github:nohamouazine/vertigo",
